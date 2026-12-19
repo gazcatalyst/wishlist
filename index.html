@@ -176,7 +176,7 @@ const CFG=window.WISHLIST_CONFIG||{},DB=CFG.supabaseUrl&&CFG.supabaseKey?CFG.sup
 const H=()=>({apikey:CFG.supabaseKey,'Content-Type':'application/json',...(/^eyJ/.test(CFG.supabaseKey)?{Authorization:'Bearer '+CFG.supabaseKey}:{})});
 async function pull(){if(!DB)return;try{const r=await fetch(DB+'?id=eq.main&select=data',{headers:H()});if(!r.ok)throw 0;const rows=await r.json();const d=rows[0]&&rows[0].data;
 if(d&&d.lists&&(d.at||0)>=(S.at||0)&&!pubT){S=d;S.profiles=S.profiles||{g:null,r:null};ls.set('state',S)}if(mode!=='shared'){mode='shared'}render()}catch(e){if(mode==='pending'){mode='local';render()}}}
-async function pub(){pubT=null;try{const r=await fetch(DB,{method:'POST',headers:{...H(),Prefer:'resolution=merge-duplicates'},body:JSON.stringify({id:'main',data:S})});if(!r.ok)throw 0;mode='shared'}catch(e){toast('Не удалось сохранить в общий список, попробую позже');pubT=setTimeout(pub,5000)}}
+let failN=0;async function pub(){pubT=null;try{const r=await fetch(DB,{method:'POST',headers:{...H(),Prefer:'resolution=merge-duplicates'},body:JSON.stringify({id:'main',data:S})});if(!r.ok)throw 0;if(failN)toast('Сохранено в общий список');failN=0;mode='shared';render()}catch(e){if(!failN++)toast('Общий список недоступен. Всё сохранено на этом устройстве, отправлю позже');mode='local';render();pubT=setTimeout(pub,Math.min(60000,5000*2**failN))}}
 function commit(){S.at=Date.now();ls.set('state',S);if(DB){clearTimeout(pubT);pubT=setTimeout(pub,800)}render()}
 
 
